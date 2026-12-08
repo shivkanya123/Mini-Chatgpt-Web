@@ -1,0 +1,440 @@
+:root {
+  --bg: #212121;
+  --sidebar: #171717;
+  --panel: #303030;
+  --hover: #2a2a2a;
+  --text: #ececec;
+  --muted: #9b9b9b;
+  --border: #3a3a3a;
+  --code-bg: #0d0d0d;
+  --send-bg: #ffffff;
+  --send-fg: #000000;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #ffffff;
+    --sidebar: #f9f9f9;
+    --panel: #f4f4f4;
+    --hover: #ececec;
+    --text: #0d0d0d;
+    --muted: #6b6b6b;
+    --border: #e5e5e5;
+    --code-bg: #f4f4f4;
+    --send-bg: #000000;
+    --send-fg: #ffffff;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  display: flex;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+}
+
+button { font-family: inherit; }
+
+/* ---------- Sidebar ---------- */
+#sidebar {
+  width: 260px;
+  background: var(--sidebar);
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+#new-chat {
+  background: none;
+  border: none;
+  color: var(--text);
+  padding: 10px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: left;
+  font-size: 15px;
+}
+#new-chat:hover { background: var(--hover); }
+
+.sidebar-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 12px 12px 4px;
+}
+
+#chat-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.chat-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.chat-item span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-item:hover { background: var(--hover); }
+.chat-item.active { background: var(--panel); }
+.chat-item button {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  visibility: hidden;
+}
+.chat-item:hover button { visibility: visible; }
+.chat-item button:hover { color: var(--text); }
+
+/* ---------- Main ---------- */
+main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  position: relative;
+}
+
+header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  z-index: 2;
+}
+header .title {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--muted);
+}
+#menu-btn {
+  display: none;
+  background: none;
+  border: none;
+  color: var(--text);
+  font-size: 22px;
+  cursor: pointer;
+}
+
+#messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 64px 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  width: 100%;
+  max-width: 768px;
+  margin: 0 auto;
+}
+
+#empty {
+  margin: auto;
+  font-size: 30px;
+  font-weight: 500;
+  text-align: center;
+}
+
+/* Empty chat: greeting + input box in the middle, like ChatGPT */
+main:has(#empty) { justify-content: center; }
+main:has(#empty) #messages {
+  flex: 0 0 auto;
+  overflow: visible;
+  padding: 0 18px 28px;
+}
+main:has(#empty) #empty { margin: 0; }
+
+.msg { display: flex; }
+.msg.user { justify-content: flex-end; }
+.msg.assistant { justify-content: flex-start; }
+
+.bubble {
+  max-width: 85%;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.bubble-text { white-space: pre-wrap; }
+
+.msg.user .bubble {
+  background: var(--panel);
+  padding: 10px 18px;
+  border-radius: 22px;
+}
+.msg.assistant .bubble {
+  max-width: 100%;
+  padding: 2px 0;
+}
+
+.bubble pre {
+  background: var(--code-bg);
+  border-radius: 12px;
+  padding: 14px 16px;
+  overflow-x: auto;
+  margin: 10px 0;
+  white-space: pre;
+}
+.bubble code {
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 14px;
+}
+.bubble :not(pre) > code {
+  background: var(--code-bg);
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+/* ---------- Input ---------- */
+#input-wrap {
+  width: 100%;
+  max-width: 768px;
+  margin: 0 auto;
+  padding: 0 18px 10px;
+}
+
+#input-box {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  background: var(--panel);
+  border-radius: 28px;
+  padding: 8px 10px;
+}
+
+#input {
+  flex: 1;
+  background: none;
+  border: none;
+  outline: none;
+  resize: none;
+  color: var(--text);
+  font: inherit;
+  max-height: 200px;
+  padding: 9px 4px;
+  line-height: 1.4;
+}
+#input::placeholder { color: var(--muted); }
+
+#attach {
+  background: none;
+  border: none;
+  color: var(--text);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 26px;
+  font-weight: 300;
+  line-height: 1;
+  flex-shrink: 0;
+}
+#attach:hover { background: var(--hover); }
+
+#send {
+  background: var(--send-bg);
+  color: var(--send-fg);
+  border: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 18px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+#send:disabled { opacity: 0.35; cursor: not-allowed; }
+/* faded send button while the text box is empty */
+#input-box:has(#input:placeholder-shown) #send { opacity: 0.35; }
+
+.note {
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  margin: 10px 0 0;
+}
+
+/* ---------- Attachments ---------- */
+#attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 6px 10px;
+}
+#attachments:empty { display: none; }
+
+.attach-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 230px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  background: var(--panel);
+  font-size: 13px;
+}
+.attach-chip img {
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.attach-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.attach-chip button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: inherit;
+  opacity: 0.7;
+}
+.attach-chip button:hover { opacity: 1; }
+
+.msg-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.msg-img {
+  max-width: 240px;
+  max-height: 240px;
+  border-radius: 14px;
+  object-fit: cover;
+}
+.file-chip {
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--hover);
+  font-size: 13px;
+}
+
+/* ---------- Scrollbar ---------- */
+* { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+
+/* ---------- Mobile ---------- */
+@media (max-width: 800px) {
+  #menu-btn { display: block; }
+  #sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 10;
+    transform: translateX(-100%);
+    transition: transform 0.2s ease;
+  }
+  #sidebar.open { transform: translateX(0); }
+  #empty { font-size: 24px; }
+}
+
+/* ---------- Sidebar footer ---------- */
+.sidebar-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+}
+.sidebar-footer .user-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sidebar-footer a {
+  color: var(--muted);
+  text-decoration: none;
+}
+.sidebar-footer a:hover { color: var(--text); }
+
+/* ---------- Login / Sign up ---------- */
+body.auth-page {
+  justify-content: center;
+  align-items: center;
+}
+.auth-card {
+  width: 100%;
+  max-width: 380px;
+  padding: 32px 28px;
+  margin: 16px;
+  background: var(--sidebar);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+}
+.auth-card h1 {
+  margin: 0 0 20px;
+  font-size: 26px;
+  font-weight: 600;
+  text-align: center;
+}
+.auth-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.auth-card input {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 13px 14px;
+  font: inherit;
+  outline: none;
+}
+.auth-card input:focus { border-color: var(--muted); }
+.auth-card button {
+  background: var(--send-bg);
+  color: var(--send-fg);
+  border: none;
+  border-radius: 12px;
+  padding: 13px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.auth-card button:hover { opacity: 0.9; }
+.auth-msg {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  margin-bottom: 14px;
+}
+.auth-error { background: rgba(220, 53, 69, 0.15); color: #ff6b78; }
+.auth-info { background: rgba(16, 163, 127, 0.15); color: #19c37d; }
+.auth-switch {
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+  margin: 18px 0 0;
+}
+.auth-switch a { color: var(--text); }

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ "Sign up" if mode == "register" else "Log in" }} - Mini ChatGPT</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="auth-page">
+  <div class="auth-card">
+    <h1>{{ "Create your account" if mode == "register" else "Welcome back" }}</h1>
+
+    {% if error %}<div class="auth-msg auth-error">{{ error }}</div>{% endif %}
+    {% if info %}<div class="auth-msg auth-info">{{ info }}</div>{% endif %}
+
+    <form method="post" autocomplete="on">
+      <input type="email" name="email" placeholder="Email address"
+             value="{{ email or '' }}" autocomplete="email" required autofocus>
+      <input type="password" name="password" placeholder="Password"
+             autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}" required>
+      {% if mode == "register" %}
+        <input type="password" name="confirm" placeholder="Confirm password"
+               autocomplete="new-password" required>
+      {% endif %}
+      <button type="submit">{{ "Sign up" if mode == "register" else "Log in" }}</button>
+    </form>
+
+    <p class="auth-switch">
+      {% if mode == "register" %}
+        Already have an account? <a href="{{ url_for('login') }}">Log in</a>
+      {% else %}
+        New here? <a href="{{ url_for('register') }}">Sign up</a>
+      {% endif %}
+    </p>
+  </div>
+</body>
+</html>

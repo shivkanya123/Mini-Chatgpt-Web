@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mini ChatGPT</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body data-uid="{{ uid }}">
+  <aside id="sidebar">
+    <button id="new-chat">✎ New chat</button>
+    <div class="sidebar-label">Chats</div>
+    <div id="chat-list"></div>
+    <div class="sidebar-footer">
+      <span class="user-name">👤 {{ username }}</span>
+      <a href="{{ url_for('logout') }}">Log out</a>
+    </div>
+  </aside>
+
+  <main>
+    <header>
+      <button id="menu-btn">☰</button>
+      <span class="title">Mini ChatGPT</span>
+    </header>
+
+    <div id="messages">
+      <div id="empty">What can I help with?</div>
+    </div>
+
+    <div id="input-wrap">
+      <div id="attachments"></div>
+      <div id="input-box">
+        <button id="attach" type="button" title="Attach files or photos">+</button>
+        <input type="file" id="file-input" hidden multiple
+               accept="image/*,.pdf,.txt,.md,.csv,.json,.py,.js,.ts,.html,.css,.xml,.yaml,.yml,.log,.java,.c,.cpp,.sql,.ini">
+        <textarea id="input" rows="1" placeholder="Ask anything"></textarea>
+        <button id="send" title="Send">↑</button>
+      </div>
+      <p class="note">Mini ChatGPT can make mistakes.</p>
+    </div>
+  </main>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
