@@ -1,3 +1,4 @@
+import html
 import os
 import re
 import secrets
@@ -86,6 +87,14 @@ def init_db():
                PRIMARY KEY (user_id, day)
            )"""
     )
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS activity (
+               id INTEGER PRIMARY KEY AUTOINCREMENT,
+               email TEXT,
+               action TEXT,
+               at TEXT
+           )"""
+    )
     conn.commit()
     conn.close()
 
@@ -134,6 +143,20 @@ def add_uploads(user_id, n):
     conn.close()
 
 
+def log_activity(email, action):
+    """Record who did what (no message text, no passwords)."""
+    try:
+        conn = db_connect()
+        conn.execute(
+            "INSERT INTO activity (email, action, at) VALUES (?, ?, ?)",
+            (str(email)[:254], action, datetime.now(IST).strftime("%Y-%m-%d %H:%M:%S")),
+        )
+        conn.commit()
+        conn.close()
+    except Exception:
+        pass  # logging must never break the app
+
+
 # ---------- auth ----------
 def login_required(f):
     @wraps(f)
@@ -168,6 +191,7 @@ def register():
 
     if error:
         return render_template("auth.html", mode="register", error=error, email=email)
+    log_activity(email, "register")
     return redirect(url_for("login", registered=1))
 
 
@@ -183,6 +207,7 @@ def login():
     password = request.form.get("password", "")
     user = find_user(email)
     if not user or not check_password_hash(user["password_hash"], password):
+        log_activity(email, "login_failed")
         return render_template(
             "auth.html", mode="login", error="Wrong email or password.", email=email
         )
@@ -190,6 +215,7 @@ def login():
     session.clear()
     session["user_id"] = user["id"]
     session["email"] = user["email"]
+    log_activity(user["email"], "login")
     # session.permanent = True   # <- login 30 divas thevaychya asel tar uncomment kara
     return redirect(url_for("index"))
 
@@ -271,6 +297,7 @@ def extract():
     if not text:
         return jsonify(error="No text found. This PDF may be a scanned image."), 400
     add_uploads(session["user_id"], 1)
+    log_activity(session["email"], "pdf_upload")
     return jsonify(text=text[:MAX_TEXT_CHARS])
 
 
@@ -279,6 +306,7 @@ def extract():
 def chat():
     data = request.get_json()
     raw_messages = data.get("messages", [])
+    log_activity(session["email"], "chat")
 
     # Daily upload limit for photos (only the newest message's images count)
     new_imgs = len(raw_messages[-1].get("images") or []) if raw_messages else 0
@@ -291,6 +319,7 @@ def chat():
                 mimetype="text/plain",
             )
         add_uploads(session["user_id"], new_imgs)
+        log_activity(session["email"], f"photo_upload x{new_imgs}")
 
     api_messages, has_images = build_messages(raw_messages)
     messages = [
@@ -311,9 +340,43 @@ def chat():
 
     return Response(generate(), mimetype="text/plain")
 
+
 @app.route("/sw.js")
 def service_worker():
     return app.send_static_file("sw.js"), 200, {"Content-Type": "application/javascript"}
+
+
+@app.route("/admin")
+def admin():
+    """Owner-only page. Open /admin?key=<ADMIN_KEY>. Shows emails and activity, never passwords."""
+    key = os.getenv("ADMIN_KEY")
+    if not key or request.args.get("key") != key:
+        return "Not allowed", 403
+
+    day = datetime.now(IST).date().isoformat()
+    conn = db_connect()
+    users = conn.execute(
+        """SELECT u.email,
+                  (SELECT COUNT(*) FROM activity a WHERE a.email = u.email AND a.action = 'chat') AS chats,
+                  (SELECT COUNT(*) FROM activity a WHERE a.email = u.email AND a.action LIKE '%upload%') AS uploads,
+                  (SELECT MAX(at) FROM activity a WHERE a.email = u.email) AS last_seen
+           FROM users u ORDER BY last_seen DESC"""
+    ).fetchall()
+    acts = conn.execute(
+        "SELECT email, action, at FROM activity ORDER BY id DESC LIMIT 300"
+    ).fetchall()
+    conn.close()
+
+    e = html.escape
+    page = "<h2>Users</h2><table border=1 cellpadding=6><tr><th>Email</th><th>Chats</th><th>Uploads</th><th>Last activity (IST)</th></tr>"
+    for u in users:
+        page += f"<tr><td>{e(u['email'])}</td><td>{u['chats']}</td><td>{u['uploads']}</td><td>{e(u['last_seen'] or '-')}</td></tr>"
+    page += f"</table><p>Total users: {len(users)} | Day: {day}</p>"
+    page += "<h2>Recent activity (IST)</h2><table border=1 cellpadding=6><tr><th>Time</th><th>Email</th><th>Action</th></tr>"
+    for a in acts:
+        page += f"<tr><td>{e(a['at'])}</td><td>{e(a['email'] or '-')}</td><td>{e(a['action'])}</td></tr>"
+    page += "</table>"
+    return page
 
 
 init_db()
