@@ -323,7 +323,13 @@ def chat():
 
     api_messages, has_images = build_messages(raw_messages)
     messages = [
-        {"role": "system", "content": "You are a helpful assistant."}
+        {"role": "system", "content": (
+            "You are a helpful assistant. "
+            "Always reply in the same language the user writes in. "
+            "If the user writes in Marathi or Hinglish, reply in Marathi or Hinglish. "
+            "If the message has only an image and no text, reply in English. "
+            "Never reply in Chinese unless the user writes in Chinese."
+        )}
     ] + api_messages
     model = VISION_MODEL if has_images else MODEL
 
