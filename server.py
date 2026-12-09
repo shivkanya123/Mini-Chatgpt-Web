@@ -4,6 +4,7 @@ import secrets
 import sqlite3
 import threading
 import webbrowser
+from datetime import datetime, timedelta, timezone
 from functools import wraps
 
 from dotenv import load_dotenv
@@ -29,8 +30,10 @@ MODEL = "openai/gpt-oss-20b"
 # Check the current list at https://console.groq.com/docs/vision
 VISION_MODEL = "qwen/qwen3.8-27b"
 
-MAX_IMAGES = 3
-MAX_TEXT_CHARS = 30000
+MAX_IMAGES = 5
+MAX_TEXT_CHARS = 300000
+DAILY_UPLOAD_LIMIT = 5
+IST = timezone(timedelta(hours=5, minutes=30))
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
@@ -49,9 +52,9 @@ def get_secret_key():
 
 app = Flask(__name__)
 app.secret_key = get_secret_key()
-app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024
+app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024
 # Login lakshat thevaycha asel (30 divas), tar khali chi line uncomment kara:
-# from datetime import timedelta; app.permanent_session_lifetime = timedelta(days=30)
+# app.permanent_session_lifetime = timedelta(days=30)
 
 
 # ---------- database ----------
@@ -73,6 +76,14 @@ def init_db():
                id INTEGER PRIMARY KEY AUTOINCREMENT,
                email TEXT UNIQUE NOT NULL,
                password_hash TEXT NOT NULL
+           )"""
+    )
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS uploads (
+               user_id INTEGER NOT NULL,
+               day TEXT NOT NULL,
+               count INTEGER NOT NULL DEFAULT 0,
+               PRIMARY KEY (user_id, day)
            )"""
     )
     conn.commit()
@@ -99,6 +110,28 @@ def create_user(email, password):
         return False
     finally:
         conn.close()
+
+
+def uploads_used(user_id):
+    day = datetime.now(IST).date().isoformat()
+    conn = db_connect()
+    row = conn.execute(
+        "SELECT count FROM uploads WHERE user_id = ? AND day = ?", (user_id, day)
+    ).fetchone()
+    conn.close()
+    return row["count"] if row else 0
+
+
+def add_uploads(user_id, n):
+    day = datetime.now(IST).date().isoformat()
+    conn = db_connect()
+    conn.execute(
+        """INSERT INTO uploads (user_id, day, count) VALUES (?, ?, ?)
+           ON CONFLICT(user_id, day) DO UPDATE SET count = count + ?""",
+        (user_id, day, n, n),
+    )
+    conn.commit()
+    conn.close()
 
 
 # ---------- auth ----------
@@ -224,6 +257,10 @@ def extract():
     f = request.files.get("file")
     if not f:
         return jsonify(error="No file received."), 400
+    if uploads_used(session["user_id"]) >= DAILY_UPLOAD_LIMIT:
+        return jsonify(
+            error=f"Daily limit reached ({DAILY_UPLOAD_LIMIT} uploads per day). Try again tomorrow."
+        ), 400
     try:
         from pypdf import PdfReader
 
@@ -233,6 +270,7 @@ def extract():
         return jsonify(error=f"Could not read PDF: {e}"), 400
     if not text:
         return jsonify(error="No text found. This PDF may be a scanned image."), 400
+    add_uploads(session["user_id"], 1)
     return jsonify(text=text[:MAX_TEXT_CHARS])
 
 
@@ -240,7 +278,21 @@ def extract():
 @login_required
 def chat():
     data = request.get_json()
-    api_messages, has_images = build_messages(data.get("messages", []))
+    raw_messages = data.get("messages", [])
+
+    # Daily upload limit for photos (only the newest message's images count)
+    new_imgs = len(raw_messages[-1].get("images") or []) if raw_messages else 0
+    if new_imgs:
+        left = DAILY_UPLOAD_LIMIT - uploads_used(session["user_id"])
+        if new_imgs > left:
+            return Response(
+                f"⚠️ Daily upload limit reached ({DAILY_UPLOAD_LIMIT} per day). "
+                f"You have {max(left, 0)} left today. Try again tomorrow.",
+                mimetype="text/plain",
+            )
+        add_uploads(session["user_id"], new_imgs)
+
+    api_messages, has_images = build_messages(raw_messages)
     messages = [
         {"role": "system", "content": "You are a helpful assistant."}
     ] + api_messages
