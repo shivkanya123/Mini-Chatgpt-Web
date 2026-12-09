@@ -311,6 +311,10 @@ def chat():
 
     return Response(generate(), mimetype="text/plain")
 
+@app.route("/sw.js")
+def service_worker():
+    return app.send_static_file("sw.js"), 200, {"Content-Type": "application/javascript"}
+
 
 init_db()
 

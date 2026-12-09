@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mini ChatGPT</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="manifest" href="/static/manifest.json">
+<meta name="theme-color" content="#6366f1">
+<link rel="icon" href="/static/icon-192.png">
+<script>
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
+</script>
 </head>
 <body data-uid="{{ uid }}">
   <aside id="sidebar">
